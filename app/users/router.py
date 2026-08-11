@@ -196,69 +196,37 @@ async def bulk_store_user_api_keys(
 
     **Supported providers:** openai, openai_sora, elevenlabs, serpapi, anthropic, gemini, stability, runway, replicate
     """
-    results: list[UserAPIKeyBulkResult] = []
-    succeeded = 0
-    now = datetime.now(timezone.utc).replace(tzinfo=None)
-
+    # Pre-process: encrypt keys and build dicts for the model method
+    bulk_items: list[dict] = []
     for key_item in request.keys:
-        try:
-            encrypted_key = encrypt_api_key(key_item.api_key)
-            fingerprint = generate_key_fingerprint(key_item.api_key)
+        bulk_items.append({
+            "provider": key_item.provider,
+            "encrypted_key": encrypt_api_key(key_item.api_key),
+            "key_fingerprint": generate_key_fingerprint(key_item.api_key),
+            "label": key_item.label,
+        })
 
-            # Check for existing key for this provider
-            existing_stmt = select(UserAPIKey).where(
-                UserAPIKey.user_id == current_user.id,
-                UserAPIKey.provider == key_item.provider,
-            )
-            existing_res = await session.exec(existing_stmt)
-            existing_key = existing_res.first()
+    results = await UserAPIKey.bulk_upsert(
+        session=session,
+        user_id=current_user.id,
+        keys=bulk_items,
+    )
 
-            if existing_key:
-                existing_key.encrypted_key = encrypted_key
-                existing_key.key_fingerprint = fingerprint
-                existing_key.label = key_item.label
-                existing_key.updated_at = now
-                session.add(existing_key)
-            else:
-                new_key = UserAPIKey(
-                    user_id=current_user.id,
-                    provider=key_item.provider,
-                    encrypted_key=encrypted_key,
-                    key_fingerprint=fingerprint,
-                    label=key_item.label,
-                    is_active=True,
-                    updated_at=now,
-                )
-                session.add(new_key)
-
-            results.append(
-                UserAPIKeyBulkResult(
-                    provider=key_item.provider,
-                    label=key_item.label,
-                    success=True,
-                    key_fingerprint=fingerprint,
-                )
-            )
-            succeeded += 1
-
-        except Exception as e:  # noqa: BLE001
-            results.append(
-                UserAPIKeyBulkResult(
-                    provider=key_item.provider,
-                    label=key_item.label,
-                    success=False,
-                    error=str(e),
-                )
-            )
-
-    # Commit all successful keys in one transaction
-    await session.commit()
-
+    succeeded = sum(1 for r in results if r["success"])
     return UserAPIKeyBulkResponse(
         total=len(request.keys),
         succeeded=succeeded,
         failed=len(request.keys) - succeeded,
-        results=results,
+        results=[
+            UserAPIKeyBulkResult(
+                provider=r["provider"],
+                label=r.get("label"),
+                success=r["success"],
+                key_fingerprint=r.get("key_fingerprint"),
+                error=r.get("error"),
+            )
+            for r in results
+        ],
     )
 
 

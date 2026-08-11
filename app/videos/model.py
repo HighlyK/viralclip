@@ -5,7 +5,7 @@ from typing import Any
 
 from sqlalchemy import JSON, String
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlmodel import Column, Field, Relationship, SQLModel
+from sqlmodel import Field, Relationship, SQLModel
 
 from app.users.model import User
 
@@ -28,13 +28,15 @@ class VideoJob(SQLModel, table=True):
     )
     status: JobStatus = Field(
         default=JobStatus.QUEUED,
-        sa_column=Column(String, index=True, nullable=False, default=JobStatus.QUEUED.value),
+        sa_type=String,
+        index=True,
+        nullable=False,
     )
     progress_percent: int = Field(default=0, nullable=False)
 
     script_json: dict[str, Any] = Field(
         default={},
-        sa_column=Column(JSON().with_variant(JSONB, "postgresql")),
+        sa_type=JSON().with_variant(JSONB, "postgresql"),
     )
     background_asset_id: str | None = Field(
         default="gameplay_minecraft_01"

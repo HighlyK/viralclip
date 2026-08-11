@@ -32,11 +32,11 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
 
-    # IDrive E2 Storage (S3 Compatible)
+    # IDrive E2 Storage (S3 Compatible) — credentials loaded from .env
     E2_ENDPOINT_URL: str = "https://s3.ap-northeast-1.idrivee2.com"
     E2_REGION: str = "ap-northeast-1"
-    E2_ACCESS_KEY_ID: str = "HSgQGGT8aN3SeBVnKUuq"
-    E2_SECRET_ACCESS_KEY: str = "eJER6sWyS0hwSZRyTpoo6qDLF4v6IU7QHfANNhKc"
+    E2_ACCESS_KEY_ID: str = ""
+    E2_SECRET_ACCESS_KEY: str = ""
     E2_BUCKET_NAME: str = "viralclip"
     E2_PUBLIC_DOMAIN: str = "https://s3.ap-northeast-1.idrivee2.com/viralclip"
 
